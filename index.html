@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS JUKEBOX – DnB / Techno Generator</title>
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Orbitron:wght@400;700;900&display=swap");
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-primary: #05050a;
+      --bg-secondary: #101018;
+      --bg-tertiary: #181824;
+      --accent-dnb: #00f5ff;
+      --accent-techno: #ff4b81;
+      --accent-gold: #ffb86c;
+      --text-primary: #f2f2f2;
+      --text-secondary: #a0a0b5;
+      --border-color: #262638;
+      --error: #ff4466;
+      --success: #2de38f;
+    }
+
+    body {
+      font-family: "JetBrains Mono", monospace;
+      background: radial-gradient(circle at top, #161627 0, #05050a 55%);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 60px 60px;
+      opacity: 0.25;
+      z-index: 0;
+      pointer-events: none;
+      mix-blend-mode: soft-light;
+      animation: gridMove 18s linear infinite;
+    }
+
+    @keyframes gridMove {
+      0% { transform: translate(0, 0); }
+      100% { transform: translate(30px, 30px); }
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 18px 16px 40px;
+    }
+
+    header {
+      background: radial-gradient(circle at left, #1b1b2f 0, #05050a 70%);
+      border-radius: 16px;
+      padding: 16px 18px;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .title-block h1 {
+      font-family: "Orbitron", sans-serif;
+      font-size: clamp(1.4rem, 3vw, 2rem);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .title-block h1 span {
+      background: linear-gradient(135deg, var(--accent-dnb), var(--accent-techno));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .title-block p {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(0, 0, 0, 0.3);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+    }
+
+    .btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(10, 10, 20, 0.9);
+      color: var(--text-primary);
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: 0.18s ease;
+    }
+
+    .btn span.icon {
+      font-size: 1rem;
+    }
+
+    .btn:hover {
+      background: rgba(30, 30, 50, 0.95);
+      transform: translateY(-1px);
+      box-shadow: 0 0 14px rgba(0, 0, 0, 0.7);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-dnb), var(--accent-techno));
+      border-color: transparent;
+      color: #05050a;
+      font-weight: 700;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.1);
+    }
+
+    /* MAIN LAYOUT */
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 18px;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: radial-gradient(circle at top, #181825 0, #08080f 70%);
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 16px 16px 18px;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top left,
+        rgba(0, 245, 255, 0.08),
+        transparent 55%);
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    .panel.techno::before {
+      background: radial-gradient(circle at top right,
+        rgba(255, 75, 129, 0.08),
+        transparent 55%);
+    }
+
+    .panel-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    .panel-title {
+      font-family: "Orbitron", sans-serif;
+      font-size: 0.9rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .genre-switch {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(5, 5, 12, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      gap: 4px;
+    }
+
+    .genre-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.18s ease;
+    }
+
+    .genre-pill span.dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .genre-pill.active-dnb {
+      background: rgba(0, 245, 255, 0.08);
+      color: var(--accent-dnb);
+    }
+
+    .genre-pill.active-dnb span.dot {
+      background: var(--accent-dnb);
+      box-shadow: 0 0 8px rgba(0, 245, 255, 0.9);
+    }
+
+    .genre-pill.active-techno {
+      background: rgba(255, 75, 129, 0.09);
+      color: var(--accent-techno);
+    }
+
+    .genre-pill.active-techno span.dot {
+      background: var(--accent-techno);
+      box-shadow: 0 0 8px rgba(255, 75, 129, 0.9);
+    }
+
+    .field-group {
+      margin-bottom: 10px;
+    }
+
+    .field-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .field-label small {
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+    }
+
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      background: rgba(3, 3, 10, 0.9);
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 8px 10px;
+      color: var(--text-primary);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.85rem;
+      outline: none;
+      transition: 0.18s ease;
+    }
+
+    input[type="text"]:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--accent-gold);
+      box-shadow: 0 0 0 1px rgba(255, 184, 108, 0.35);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 60px;
+      max-height: 150px;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent-dnb);
+    }
+
+    .bpm-output {
+      min-width: 48px;
+      font-size: 0.8rem;
+      text-align: right;
+      color: var(--accent-gold);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-ghost {
+      background: rgba(0, 0, 0, 0.3);
+      border-style: dashed;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .btn-ghost:hover {
+      color: var(--accent-gold);
+      border-color: rgba(255, 184, 108, 0.8);
+    }
+
+    .status-text {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-top: 6px;
+    }
+
+    .status-text strong {
+      color: var(--accent-gold);
+    }
+
+    /* RIGHT PANEL */
+    .output-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .tag {
+      font-size: 0.7rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-secondary);
+    }
+
+    .output-box {
+      background: rgba(0, 0, 0, 0.45);
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      padding: 10px;
+      font-size: 0.78rem;
+      max-height: 210px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .output-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--text-secondary);
+      margin: 10px 0 2px;
+    }
+
+    .small-note {
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+
+    .small-note code {
+      background: rgba(0, 0, 0, 0.6);
+      padding: 2px 4px;
+      border-radius: 4px;
+      font-size: 0.7rem;
+    }
+
+    /* API CONFIG MODAL */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .modal {
+      background: #0b0b14;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 16px 16px 14px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.8);
+      position: relative;
+    }
+
+    .modal-title {
+      font-family: "Orbitron", sans-serif;
+      font-size: 0.95rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    .modal-row {
+      margin-bottom: 8px;
+    }
+
+    .modal-row label {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      margin-bottom: 3px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 1rem;
+    }
+
+    .error-text {
+      color: var(--error);
+      font-size: 0.7rem;
+      margin-top: 4px;
+    }
+
+    .success-text {
+      color: var(--success);
+      font-size: 0.7rem;
+      margin-top: 4px;
+    }
+
+    @media (max-width: 600px) {
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .header-actions {
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+
+  <div class="container">
+    <header>
+      <div class="title-block">
+        <h1><span>NEXUS JUKEBOX</span></h1>
+        <p>DNB / TECHNO track blueprint generator • API-ready • local-friendly</p>
+      </div>
+      <div class="header-actions">
+        <div class="pill">
+          <span class="pill-dot"></span>
+          LOCAL ENGINE READY
+        </div>
+        <button class="btn" type="button" onclick="openApiModal()">
+          <span class="icon">⚙️</span> API BASE
+        </button>
+        <button class="btn btn-primary" type="button" onclick="buildPayload()">
+          <span class="icon">🎛️</span> GENERATE BLUEPRINT
+        </button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- LEFT: FORM -->
+      <section class="panel" id="leftPanel">
+        <div class="panel-inner">
+          <div class="panel-title">
+            <span>TRACK SETUP</span>
+            <div class="genre-switch">
+              <button class="genre-pill active-dnb" id="btnDnb" type="button" onclick="setGenre('dnb')">
+                <span class="dot"></span> DnB
+              </button>
+              <button class="genre-pill" id="btnTechno" type="button" onclick="setGenre('techno')">
+                <span class="dot"></span> Techno
+              </button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <div class="field-label">
+              <span>Working Title</span>
+              <small id="genreTagLabel">DnB • rolling</small>
+            </div>
+            <input type="text" id="titleInput" placeholder="e.g. SERRØR PROTOCOL / WAREHOUSE DUST" />
+          </div>
+
+          <div class="row-2">
+            <div class="field-group">
+              <div class="field-label">
+                <span>Substyle</span>
+              </div>
+              <select id="styleSelect"></select>
+            </div>
+            <div class="field-group">
+              <div class="field-label">
+                <span>Mood / Energy</span>
+              </div>
+              <select id="moodSelect">
+                <option value="deep-dark">Deep • Dark</option>
+                <option value="uplifting">Uplifting • Emotional</option>
+                <option value="aggressive">Aggressive • Violent</option>
+                <option value="hypnotic">Hypnotic • Repetitive</option>
+                <option value="ritual">Ritual • Cinematic</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <div class="field-label">
+              <span>BPM / Groove</span>
+              <small id="bpmHint">DnB sweet spot: 172–176</small>
+            </div>
+            <div class="slider-row">
+              <input type="range" id="bpmSlider" min="120" max="190" value="174" oninput="updateBpmOutput()" />
+              <div class="bpm-output" id="bpmOutput">174 BPM</div>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <div class="field-label">
+              <span>Key / Tonality (optional)</span>
+            </div>
+            <input type="text" id="keyInput" placeholder="e.g. F# minor, dark mode, dissonant pads" />
+          </div>
+
+          <div class="field-group">
+            <div class="field-label">
+              <span>Sound Palette Tags</span>
+              <small>comma separated</small>
+            </div>
+            <input
+              type="text"
+              id="tagsInput"
+              placeholder="e.g. reese bass, washed pads, bitcrushed breaks, metallic stabs"
+            />
+          </div>
+
+          <div class="field-group">
+            <div class="field-label">
+              <span>Concept / Story</span>
+            </div>
+            <textarea
+              id="storyInput"
+              placeholder="Describe the feeling, scene, story or 'ritual' behind the track..."
+            ></textarea>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" type="button" onclick="buildPayload()">
+              <span class="icon">🎚️</span> Build JSON Payload
+            </button>
+            <button class="btn btn-ghost" type="button" onclick="loadPreset('ritual')">
+              Ritual preset
+            </button>
+            <button class="btn btn-ghost" type="button" onclick="loadPreset('warehouse')">
+              Warehouse preset
+            </button>
+          </div>
+
+          <p class="status-text" id="statusText">
+            Using <strong>local mode</strong>. When ready, send payload to your own API (Termux, Sound.MEME, etc.).
+          </p>
+        </div>
+      </section>
+
+      <!-- RIGHT: OUTPUT -->
+      <section class="panel techno" id="rightPanel">
+        <div class="panel-inner">
+          <div class="output-header">
+            <div class="panel-title">
+              <span>PAYLOAD & CURL PREVIEW</span>
+            </div>
+            <span class="tag" id="apiStatusTag">API: not configured</span>
+          </div>
+
+          <div class="output-label">JSON payload</div>
+          <div class="output-box" id="jsonOutput">
+{ /* click "Build JSON Payload" to generate */ }
+          </div>
+
+          <div class="output-label">curl example</div>
+          <div class="output-box" id="curlOutput">
+# Configure API base first (top-right: API BASE)
+# Then click "Build JSON Payload"
+          </div>
+
+          <p class="small-note">
+            You can POST this JSON to your own engine.<br />
+            Example: <code>Termux Node.js server</code>, <code>Python Flask</code>, or a <code>Sound.MEME-style API</code>.
+          </p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- API CONFIG MODAL -->
+  <div class="modal-backdrop" id="apiModal">
+    <div class="modal">
+      <button class="modal-close" type="button" onclick="closeApiModal()">✕</button>
+      <div class="modal-title">API BASE SETTINGS</div>
+
+      <div class="modal-row">
+        <label for="apiBaseInput">Base URL</label>
+        <input
+          type="text"
+          id="apiBaseInput"
+          placeholder="e.g. http://127.0.0.1:8787/generate-track"
+        />
+      </div>
+
+      <div class="modal-row">
+        <label for="apiKeyInput">API Key (optional)</label>
+        <input
+          type="text"
+          id="apiKeyInput"
+          placeholder="Leave blank if your local API doesn't require a key"
+        />
+      </div>
+
+      <div class="modal-row">
+        <label for="apiModelInput">Model / Engine name (optional)</label>
+        <input
+          type="text"
+          id="apiModelInput"
+          placeholder="e.g. local-gpt, sound-meme-v1, termux-agent-dnb"
+        />
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" onclick="resetApiSettings()">Reset</button>
+        <button class="btn btn-primary" type="button" onclick="saveApiSettings()">
+          Save
+        </button>
+      </div>
+
+      <div id="apiMessage"></div>
+    </div>
+  </div>
+
+  <script>
+    const GENRES = {
+      dnb: {
+        label: "DnB • rolling",
+        bpmHint: "DnB sweet spot: 170–178",
+        defaultBpm: 174,
+        styles: [
+          "Rolling liquid",
+          "Neurofunk",
+          "Minimal techstep",
+          "Jungle / Amen heavy",
+          "Halftime / 85bpm feel",
+          "Ragga / Vocals"
+        ]
+      },
+      techno: {
+        label: "Techno • warehouse",
+        bpmHint: "Techno sweet spot: 132–138",
+        defaultBpm: 134,
+        styles: [
+          "Warehouse industrial",
+          "Hypnotic loopy",
+          "Acid 303 driven",
+          "Peak-time mainroom",
+          "Dub techno",
+          "Broken / experimental"
+        ]
+      }
+    };
+
+    let currentGenre = "dnb";
+
+    function setGenre(genre) {
+      currentGenre = genre;
+
+      // Toggle pills
+      const btnDnb = document.getElementById("btnDnb");
+      const btnTechno = document.getElementById("btnTechno");
+
+      btnDnb.classList.remove("active-dnb");
+      btnTechno.classList.remove("active-techno");
+
+      if (genre === "dnb") {
+        btnDnb.classList.add("active-dnb");
+      } else {
+        btnTechno.classList.add("active-techno");
+      }
+
+      // Update labels & sliders
+      const config = GENRES[genre];
+      document.getElementById("genreTagLabel").textContent = config.label;
+      document.getElementById("bpmHint").textContent = config.bpmHint;
+
+      const bpmSlider = document.getElementById("bpmSlider");
+      bpmSlider.value = config.defaultBpm;
+      updateBpmOutput();
+
+      // Update style select
+      const styleSelect = document.getElementById("styleSelect");
+      styleSelect.innerHTML = "";
+      config.styles.forEach((s) => {
+        const opt = document.createElement("option");
+        opt.value = s;
+        opt.textContent = s;
+        styleSelect.appendChild(opt);
+      });
+
+      // Update panel accent (just vibe)
+      const leftPanel = document.getElementById("leftPanel");
+      const rightPanel = document.getElementById("rightPanel");
+      if (genre === "techno") {
+        rightPanel.classList.add("techno");
+      } else {
+        rightPanel.classList.remove("techno");
+      }
+    }
+
+    function updateBpmOutput() {
+      const val = document.getElementById("bpmSlider").value;
+      document.getElementById("bpmOutput").textContent = val + " BPM";
+    }
+
+    function loadPreset(name) {
+      if (name === "ritual") {
+        // Works for both genres, just different flavour
+        document.getElementById("moodSelect").value = "ritual";
+        document.getElementById("storyInput").value =
+          "Ritual sequence in an abandoned data-center cathedral. " +
+          "Glitchy choirs, distant PA system, pulse like a heart-monitor. " +
+          "Everything feels like a prayer broadcast through broken satellites.";
+        document.getElementById("tagsInput").value =
+          "reese bass, spectral pads, bitcrushed drums, tape hiss, distorted choirs";
+      } else if (name === "warehouse") {
+        document.getElementById("moodSelect").value = "hypnotic";
+        document.getElementById("storyInput").value =
+          "Full warehouse, strobe lights, no phones. " +
+          "The track is a tunnel – no breakdowns, just pressure and release through layers. " +
+          "Feels like a never-ending hallway of concrete and smoke.";
+        document.getElementById("tagsInput").value =
+          "sub-heavy kick, metallic stabs, filtered noise sweeps, dark reverb";
+      }
+    }
+
+    function openApiModal() {
+      const backdrop = document.getElementById("apiModal");
+      backdrop.style.display = "flex";
+
+      // Load from localStorage
+      const saved = JSON.parse(localStorage.getItem("nexusApiSettings") || "{}");
+      if (saved.base) document.getElementById("apiBaseInput").value = saved.base;
+      if (saved.key) document.getElementById("apiKeyInput").value = saved.key;
+      if (saved.model) document.getElementById("apiModelInput").value = saved.model;
+      const msg = document.getElementById("apiMessage");
+      msg.textContent = "";
+    }
+
+    function closeApiModal() {
+      document.getElementById("apiModal").style.display = "none";
+    }
+
+    function saveApiSettings() {
+      const base = document.getElementById("apiBaseInput").value.trim();
+      const key = document.getElementById("apiKeyInput").value.trim();
+      const model = document.getElementById("apiModelInput").value.trim();
+      const msg = document.getElementById("apiMessage");
+      const tag = document.getElementById("apiStatusTag");
+
+      if (!base) {
+        msg.innerHTML = '<div class="error-text">Base URL is required.</div>';
+        tag.textContent = "API: not configured";
+        return;
+      }
+
+      const data = { base, key, model };
+      localStorage.setItem("nexusApiSettings", JSON.stringify(data));
+
+      msg.innerHTML = '<div class="success-text">Saved. You can now use the curl example.</div>';
+      tag.textContent = "API: configured";
+    }
+
+    function resetApiSettings() {
+      document.getElementById("apiBaseInput").value = "";
+      document.getElementById("apiKeyInput").value = "";
+      document.getElementById("apiModelInput").value = "";
+      localStorage.removeItem("nexusApiSettings");
+      document.getElementById("apiMessage").innerHTML =
+        '<div class="success-text">Cleared. Back to local-only mode.</div>';
+      document.getElementById("apiStatusTag").textContent = "API: not configured";
+    }
+
+    function buildPayload() {
+      const title = document.getElementById("titleInput").value.trim();
+      const style = document.getElementById("styleSelect").value;
+      const mood = document.getElementById("moodSelect").value;
+      const bpm = parseInt(document.getElementById("bpmSlider").value, 10);
+      const key = document.getElementById("keyInput").value.trim();
+      const tagsRaw = document.getElementById("tagsInput").value.trim();
+      const story = document.getElementById("storyInput").value.trim();
+
+      const tags = tagsRaw
+        ? tagsRaw.split(",").map((t) => t.trim()).filter(Boolean)
+        : [];
+
+      const apiSettings = JSON.parse(localStorage.getItem("nexusApiSettings") || "{}");
+
+      const payload = {
+        engine: apiSettings.model || "nexus-jukebox",
+        genre: currentGenre === "dnb" ? "drum-and-bass" : "techno",
+        substyle: style,
+        mood,
+        bpm,
+        key: key || null,
+        sound_tags: tags,
+        concept: story || null,
+        meta: {
+          working_title: title || null,
+          created_at: new Date().toISOString(),
+          source: "nexus-jukebox-local"
+        }
+      };
+
+      const jsonBox = document.getElementById("jsonOutput");
+      jsonBox.textContent = JSON.stringify(payload, null, 2);
+
+      const curlBox = document.getElementById("curlOutput");
+      if (!apiSettings.base) {
+        curlBox.textContent =
+          "# API base is not configured.\n" +
+          "# Open API BASE in the header, set your local URL,\n" +
+          "# then rebuild the payload.";
+      } else {
+        const headers = ['-H "Content-Type: application/json"'];
+        if (apiSettings.key) {
+          headers.push('-H "Authorization: Bearer ' + apiSettings.key.replace(/"/g, '\\"') + '"');
+        }
+
+        const curlLines = [
+          "curl -X POST \\",
+          "  \"" + apiSettings.base + "\" \\",
+          "  " + headers.join(" \\\n  ") + " \\",
+          "  -d '" + JSON.stringify(payload).replace(/'/g, "\\'") + "'"
+        ];
+
+        curlBox.textContent = curlLines.join("\n");
+      }
+
+      const status = document.getElementById("statusText");
+      status.innerHTML =
+        'Blueprint ready. <strong>POST</strong> the JSON to your engine, ' +
+        "or copy the curl command into Termux.";
+    }
+
+    // INIT
+    window.addEventListener("DOMContentLoaded", () => {
+      setGenre("dnb");
+      // Load API status
+      const saved = JSON.parse(localStorage.getItem("nexusApiSettings") || "{}");
+      if (saved.base) {
+        document.getElementById("apiStatusTag").textContent = "API: configured";
+      }
+      updateBpmOutput();
+    });
+  </script>
+</body>
+  </html>
